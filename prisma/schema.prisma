@@ -19,6 +19,23 @@ model User {
   lastName     String?
   avatarUrl    String?
 
+  refreshTokens RefreshToken[]
+
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+
+  tokenHash String
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }

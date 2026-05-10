@@ -10,6 +10,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 @Module({
   imports: [
+    ConfigModule,
     PrismaModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
