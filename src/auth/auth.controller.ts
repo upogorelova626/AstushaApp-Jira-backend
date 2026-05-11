@@ -15,7 +15,11 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
+const ACCESS_TOKEN_COOKIE_NAME = 'accessToken';
 const REFRESH_TOKEN_COOKIE_NAME = 'refreshToken';
+
+const ACCESS_TOKEN_COOKIE_MAX_AGE = 60 * 60 * 1000; // 1 час
+const REFRESH_TOKEN_COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 дней
 
 type RequestWithUser = Request & {
   user: {
@@ -39,10 +43,10 @@ export class AuthController {
   ) {
     const result = await this.authService.register(dto);
 
+    this.setAccessTokenCookie(response, result.accessToken);
     this.setRefreshTokenCookie(response, result.refreshToken);
 
     return {
-      accessToken: result.accessToken,
       user: result.user,
     };
   }
@@ -54,10 +58,10 @@ export class AuthController {
   ) {
     const result = await this.authService.login(dto);
 
+    this.setAccessTokenCookie(response, result.accessToken);
     this.setRefreshTokenCookie(response, result.refreshToken);
 
     return {
-      accessToken: result.accessToken,
       user: result.user,
     };
   }
@@ -67,7 +71,10 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const refreshToken = this.getRefreshTokenFromRequest(request);
+    const refreshToken = this.getCookieFromRequest(
+      request,
+      REFRESH_TOKEN_COOKIE_NAME,
+    );
 
     if (!refreshToken) {
       throw new UnauthorizedException('Refresh token не найден');
@@ -75,10 +82,10 @@ export class AuthController {
 
     const result = await this.authService.refresh(refreshToken);
 
+    this.setAccessTokenCookie(response, result.accessToken);
     this.setRefreshTokenCookie(response, result.refreshToken);
 
     return {
-      accessToken: result.accessToken,
       user: result.user,
     };
   }
@@ -88,9 +95,19 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const refreshToken = this.getRefreshTokenFromRequest(request);
+    const refreshToken = this.getCookieFromRequest(
+      request,
+      REFRESH_TOKEN_COOKIE_NAME,
+    );
 
     await this.authService.logout(refreshToken);
+
+    response.clearCookie(ACCESS_TOKEN_COOKIE_NAME, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: false,
+      path: '/',
+    });
 
     response.clearCookie(REFRESH_TOKEN_COOKIE_NAME, {
       httpOnly: true,
@@ -110,6 +127,16 @@ export class AuthController {
     return request.user;
   }
 
+  private setAccessTokenCookie(response: Response, accessToken: string): void {
+    response.cookie(ACCESS_TOKEN_COOKIE_NAME, accessToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: false,
+      path: '/',
+      maxAge: ACCESS_TOKEN_COOKIE_MAX_AGE,
+    });
+  }
+
   private setRefreshTokenCookie(
     response: Response,
     refreshToken: string,
@@ -119,16 +146,17 @@ export class AuthController {
       sameSite: 'lax',
       secure: false,
       path: '/',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: REFRESH_TOKEN_COOKIE_MAX_AGE,
     });
   }
 
-  private getRefreshTokenFromRequest(request: Request): string | undefined {
+  private getCookieFromRequest(
+    request: Request,
+    cookieName: string,
+  ): string | undefined {
     const requestWithCookies = request as unknown as RequestCookies;
+    const cookie = requestWithCookies.cookies?.[cookieName];
 
-    const refreshToken =
-      requestWithCookies.cookies?.[REFRESH_TOKEN_COOKIE_NAME];
-
-    return typeof refreshToken === 'string' ? refreshToken : undefined;
+    return typeof cookie === 'string' ? cookie : undefined;
   }
 }
