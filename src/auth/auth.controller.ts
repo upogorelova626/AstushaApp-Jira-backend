@@ -18,8 +18,8 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 const ACCESS_TOKEN_COOKIE_NAME = 'accessToken';
 const REFRESH_TOKEN_COOKIE_NAME = 'refreshToken';
 
-const ACCESS_TOKEN_COOKIE_MAX_AGE = 60 * 60 * 1000; // 1 час
-const REFRESH_TOKEN_COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 дней
+const ACCESS_TOKEN_COOKIE_MAX_AGE = 60 * 60 * 1000;
+const REFRESH_TOKEN_COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
 type RequestWithUser = Request & {
   user: {
@@ -47,6 +47,7 @@ export class AuthController {
     this.setRefreshTokenCookie(response, result.refreshToken);
 
     return {
+      accessToken: result.accessToken,
       user: result.user,
     };
   }
@@ -62,6 +63,7 @@ export class AuthController {
     this.setRefreshTokenCookie(response, result.refreshToken);
 
     return {
+      accessToken: result.accessToken,
       user: result.user,
     };
   }
@@ -86,6 +88,7 @@ export class AuthController {
     this.setRefreshTokenCookie(response, result.refreshToken);
 
     return {
+      accessToken: result.accessToken,
       user: result.user,
     };
   }
